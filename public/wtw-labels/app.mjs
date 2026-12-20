@@ -36,6 +36,15 @@ function update() {
 
 for (const field of [po, address, table]) field.addEventListener('input', update);
 
+byId('sample').onclick = () => {
+  if ([po, address, table].some(field => field.value.trim()) &&
+      !window.confirm('Replace current entries with sample data?')) return;
+  po.value = '10001234';
+  address.value = 'Demo Warehouse\n200 Example Road\nOshawa, ON';
+  table.value = 'Item\tQuantity\tCOO\tLP\nITEM-001\t12\tVN\t00000123456789\nITEM-002\t5\tCA\t';
+  update();
+};
+
 generate.onclick = async () => {
   const current = revision;
   const { poNumber, destination, rows } = job;
