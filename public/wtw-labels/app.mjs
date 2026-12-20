@@ -41,7 +41,14 @@ byId('sample').onclick = () => {
       !window.confirm('Replace current entries with sample data?')) return;
   po.value = '10001234';
   address.value = 'Demo Warehouse\n200 Example Road\nOshawa, ON';
-  table.value = 'Item\tQuantity\tCOO\tLP\nITEM-001\t12\tVN\t00000123456789\nITEM-002\t5\tCA\t';
+  const countries = ['VN', 'CA', 'CN', 'IN', 'BD', 'ID', 'NI'];
+  const sampleRows = Array.from({ length: 35 }, (_, index) => [
+    'ITEM-' + String(index + 1).padStart(3, '0'),
+    5 + (index * 7) % 96,
+    index % 9 === 8 ? '' : countries[index % countries.length],
+    index % 5 === 1 ? '' : String(123456789 + index).padStart(14, '0'),
+  ].join('\t'));
+  table.value = ['Item\tQuantity\tCOO\tLP', ...sampleRows].join('\n');
   update();
 };
 
