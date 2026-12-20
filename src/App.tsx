@@ -313,17 +313,7 @@ export default function App() {
 
           <div className="col-preview">
             <section className="card preview-card" aria-label="Barcode preview">
-              <div className="preview-heading">
-                <h2>Preview</h2>
-                <button
-                  type="button"
-                  className="btn btn-small"
-                  aria-pressed={twoColumns}
-                  onClick={() => patchPrint({ cols: twoColumns ? 1 : 2, stackVertical: twoColumns })}
-                >
-                  Two columns
-                </button>
-              </div>
+              <h2>Preview</h2>
               {previewCards.length === 0 && errors.length === 0 && (
                 <p className="preview-empty">
                   {mode === 'simple'
@@ -375,6 +365,7 @@ export default function App() {
 
             <PrintPanel
               config={printConfig}
+              twoColumns={twoColumns}
               onChange={patchPrint}
               validCount={printLabels.length}
               errorCount={errors.length}

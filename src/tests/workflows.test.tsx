@@ -33,7 +33,9 @@ describe('new barcode workflows', () => {
       target: { value: 'LABEL-1\nLABEL-2\nLABEL-3\nLABEL-4\nLABEL-5' },
     });
     const button = screen.getByRole('button', { name: 'Two columns' });
+    const squarePreset = screen.getByRole('button', { name: '40 × 40 mm labels' });
     const preview = screen.getByRole('region', { name: 'Barcode preview results' });
+    expect(squarePreset.nextElementSibling).toBe(button);
 
     fireEvent.click(button);
 
@@ -53,7 +55,7 @@ describe('new barcode workflows', () => {
       ['LABEL-5', '10mm', '170mm'],
     ]);
 
-    fireEvent.click(screen.getByRole('button', { name: '40 × 40 mm labels' }));
+    fireEvent.click(squarePreset);
     fireEvent.click(button);
     fireEvent.change(screen.getByLabelText('Paper size'), { target: { value: '4x6' } });
     expect(screen.getByRole('alert')).toHaveTextContent('The label grid does not fit on this page.');

@@ -415,23 +415,6 @@ input[type='color'] {
   min-height: 120px;
 }
 
-.preview-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
-.preview-heading h2 {
-  margin: 0;
-}
-
-.preview-heading button[aria-pressed='true'] {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-}
-
 .preview-grid {
   display: flex;
   flex-wrap: wrap;
@@ -551,6 +534,17 @@ input[type='color'] {
 }
 
 /* ---------- print setup ---------- */
+
+.print-preset-pair {
+  display: flex;
+  max-width: 100%;
+  gap: inherit;
+}
+
+.print-presets button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
 
 .label-dimension {
   display: grid;

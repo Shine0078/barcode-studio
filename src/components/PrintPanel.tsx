@@ -3,6 +3,7 @@ import { computeGrid, halfPageLabel, pageSizeMm, type PrintConfig, type PaperPre
 
 interface PrintPanelProps {
   config: PrintConfig;
+  twoColumns: boolean;
   onChange: (patch: Partial<PrintConfig>) => void;
   validCount: number;
   errorCount: number;
@@ -23,7 +24,7 @@ const PRESETS: { id: PaperPreset; label: string }[] = [
 ];
 
 export function PrintPanel(props: PrintPanelProps) {
-  const { config, onChange, validCount, errorCount, pages, perPage, truncated, reviewed, onReview, onPrint } = props;
+  const { config, twoColumns, onChange, validCount, errorCount, pages, perPage, truncated, reviewed, onReview, onPrint } = props;
   const grid = computeGrid(config);
   const isCustom = config.preset === 'custom';
   const halfPage = halfPageLabel(config);
@@ -137,7 +138,7 @@ export function PrintPanel(props: PrintPanelProps) {
         />
       </div>
 
-      <div className="btn-row">
+      <div className="btn-row print-presets">
         <button
           type="button"
           className="btn btn-small"
@@ -147,13 +148,23 @@ export function PrintPanel(props: PrintPanelProps) {
         >
           Half page (2 labels per sheet)
         </button>
-        <button
-          type="button"
-          className="btn btn-small"
-          onClick={() => onChange({ labelWidthMm: 40, labelHeightMm: 40, rows: 2, cols: 1, gapMm: 10 })}
-        >
-          40 × 40 mm labels
-        </button>
+        <div className="print-preset-pair">
+          <button
+            type="button"
+            className="btn btn-small"
+            onClick={() => onChange({ labelWidthMm: 40, labelHeightMm: 40, rows: 2, cols: 1, gapMm: 10 })}
+          >
+            40 × 40 mm labels
+          </button>
+          <button
+            type="button"
+            className="btn btn-small"
+            aria-pressed={twoColumns}
+            onClick={() => onChange({ cols: twoColumns ? 1 : 2, stackVertical: twoColumns })}
+          >
+            Two columns
+          </button>
+        </div>
       </div>
 
       <div className="row">
