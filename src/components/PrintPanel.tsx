@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { computeGrid, halfPageLabel, pageSizeMm, type PrintConfig, type PaperPreset } from '../lib/printLayout';
 
 interface PrintPanelProps {
@@ -25,6 +26,7 @@ export function PrintPanel(props: PrintPanelProps) {
   const { config, onChange, validCount, errorCount, pages, perPage, truncated, reviewed, onReview, onPrint } = props;
   const grid = computeGrid(config);
   const isCustom = config.preset === 'custom';
+  const halfPage = halfPageLabel(config);
 
   const onPrintClick = () => {
     if (errorCount > 0 && !reviewed) {
@@ -119,28 +121,20 @@ export function PrintPanel(props: PrintPanelProps) {
       </div>
 
       <div className="row">
-        <div className="field">
-          <label htmlFor="print-lw">Label width (mm)</label>
-          <input
-            id="print-lw"
-            type="number"
-            min={10}
-            max={400}
-            value={config.labelWidthMm}
-            onChange={(e) => onChange({ labelWidthMm: clamp(Number(e.target.value), 10, 400) })}
-          />
-        </div>
-        <div className="field">
-          <label htmlFor="print-lh">Label height (mm)</label>
-          <input
-            id="print-lh"
-            type="number"
-            min={10}
-            max={400}
-            value={config.labelHeightMm}
-            onChange={(e) => onChange({ labelHeightMm: clamp(Number(e.target.value), 10, 400) })}
-          />
-        </div>
+        <LabelDimension
+          id="print-lw"
+          label="Label width"
+          value={config.labelWidthMm}
+          presetValue={halfPage.w}
+          onChange={(labelWidthMm) => onChange({ labelWidthMm })}
+        />
+        <LabelDimension
+          id="print-lh"
+          label="Label height"
+          value={config.labelHeightMm}
+          presetValue={halfPage.h}
+          onChange={(labelHeightMm) => onChange({ labelHeightMm })}
+        />
       </div>
 
       <div className="btn-row">
@@ -148,8 +142,7 @@ export function PrintPanel(props: PrintPanelProps) {
           type="button"
           className="btn btn-small"
           onClick={() => {
-            const half = halfPageLabel(config);
-            onChange({ labelWidthMm: half.w, labelHeightMm: half.h, rows: 2, cols: 1 });
+            onChange({ labelWidthMm: halfPage.w, labelHeightMm: halfPage.h, rows: 2, cols: 1 });
           }}
         >
           Half page (2 labels per sheet)
@@ -280,6 +273,61 @@ export function PrintPanel(props: PrintPanelProps) {
         margins to "None" and enable "Background graphics" in the dialog.
       </p>
     </fieldset>
+  );
+}
+
+function LabelDimension({ id, label, value, presetValue, onChange }: {
+  id: string;
+  label: string;
+  value: number;
+  presetValue: number;
+  onChange: (value: number) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const min = Math.min(10, value);
+  const max = Math.max(400, value, presetValue);
+  const fill = (value - min) / (max - min) * 100;
+
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label} (mm)</label>
+      <div className="label-dimension">
+        <input
+          id={id}
+          type="range"
+          min={min}
+          max={max}
+          step={0.1}
+          value={value}
+          style={{ background: `linear-gradient(to right, var(--accent) ${fill}%, var(--border) ${fill}%)` }}
+          onChange={(event) => onChange(event.currentTarget.valueAsNumber)}
+        />
+        <input
+          type="number"
+          className="label-dimension-value"
+          aria-label={`${label} exact value in millimetres`}
+          inputMode="decimal"
+          min={min}
+          max={max}
+          step={0.1}
+          value={draft ?? value}
+          onChange={(event) => setDraft(event.currentTarget.value)}
+          onBlur={(event) => {
+            const next = event.currentTarget.valueAsNumber;
+            if (draft !== null && Number.isFinite(next)) {
+              onChange(Math.min(max, Math.max(min, Math.round(next * 10) / 10)));
+            }
+            setDraft(null);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              event.currentTarget.blur();
+            }
+          }}
+        />
+      </div>
+    </div>
   );
 }
 

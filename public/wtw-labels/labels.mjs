@@ -28,55 +28,92 @@ export function parseRows(input) {
   return rows;
 }
 
+export function parseDestination(input) {
+  const lines = input.normalize('NFC').split(/\r\n?|\n/).map(line => line.trim().replace(/\t+/g, ' ')).filter(Boolean);
+  if (!lines.length) throw Error('Enter the destination address.');
+  if (lines.length > 4) throw Error('Use up to four lines for the destination address.');
+  return lines;
+}
+
+const left = 23;
+const right = pageWidth - left;
+
 function drawLpBarcode(page, barcode, lp) {
   const [{ sbs: widths }] = barcode.raw({ bcid: 'code128', text: lp });
   const moduleCount = widths.reduce((sum, width) => sum + width, 0);
-  // Leave ten quiet modules on both sides. Keep at least three printer dots
-  // per module at 203 dpi and prefer five when there is room.
   const pointPerDot = 72 / 203;
-  const dotCount = Math.min(5, Math.floor(520 / ((moduleCount + 20) * pointPerDot)));
-  if (dotCount < 3) throw Error('LP ' + lp + ' is too long for a readable barcode on an 8 × 4 inch label.');
-  const moduleWidth = dotCount * pointPerDot;
-  let x = (pageWidth - moduleCount * moduleWidth) / 2;
+  const dots = Math.min(5, Math.max(3, Math.floor(225 / ((moduleCount + 20) * pointPerDot))));
+  const moduleWidth = dots * pointPerDot;
+
+  // Long LPs can extend leftward. Preserve the quiet zones and minimum module width.
+  if ((moduleCount + 20) * moduleWidth > 520) {
+    throw Error('LP ' + lp + ' is too long for a readable barcode on an 8 x 4 inch label.');
+  }
+  let x = right - moduleCount * moduleWidth;
   for (const [index, width] of widths.entries()) {
     const size = width * moduleWidth;
-    if (index % 2 === 0) page.drawRectangle({ x, y: pageHeight - 269, width: size, height: 43, borderWidth: 0 });
+    if (index % 2 === 0) page.drawRectangle({ x, y: 33, width: size, height: 35, borderWidth: 0 });
     x += size;
   }
 }
 
-export async function makePdf(pdfLib, po, rows, barcode) {
+function fitText(font, value, size, maxWidth) {
+  const width = font.widthOfTextAtSize(value, size);
+  return Math.min(size, size * maxWidth / width);
+}
+
+export async function makePdf(pdfLib, po, rows, barcode, destination) {
   const doc = await pdfLib.PDFDocument.create();
-  doc.setTitle('WTW from ATC - PO ' + po);
+  doc.setTitle('WTW Labels - PO ' + po);
   doc.catalog.getOrCreateViewerPreferences().setPrintScaling(pdfLib.PrintScaling.None);
-  const font = await doc.embedFont(pdfLib.StandardFonts.HelveticaBold);
+  const bold = await doc.embedFont(pdfLib.StandardFonts.HelveticaBold);
+  const regular = await doc.embedFont(pdfLib.StandardFonts.Helvetica);
+  const addressSize = destination.length === 4 ? 14 : 16;
+  const addressSpacing = destination.length === 4 ? 14 : 19;
+  const addressLines = destination.map(line => {
+    let size;
+    try {
+      size = fitText(regular, line, addressSize, 320);
+    } catch {
+      throw Error('The destination address contains a character the PDF font cannot print.');
+    }
+    if (size < 10) throw Error('Shorten the destination address lines so they fit on the label.');
+    return { line, size };
+  });
+
   for (const row of rows) {
     const page = doc.addPage([pageWidth, pageHeight]);
-    function text(value, x, baseline, size, width, center = false) {
-      const fitted = Math.min(size, size * width / font.widthOfTextAtSize(value, size));
-      page.drawText(value, { x: center ? (pageWidth - font.widthOfTextAtSize(value, fitted)) / 2 : x,
-        y: pageHeight - baseline, size: fitted, font });
+    function text(value, x, y, size, maxWidth, rightAligned = false) {
+      const fitted = fitText(bold, value, size, maxWidth);
+      const start = rightAligned ? x - bold.widthOfTextAtSize(value, fitted) : x;
+      page.drawText(value, { x: start, y, size: fitted, font: bold });
     }
     function rule(x1, y1, x2, y2) {
-      page.drawLine({ start: { x: x1, y: pageHeight - y1 }, end: { x: x2, y: pageHeight - y2 }, thickness: 1.875 });
+      page.drawLine({ start: { x: x1, y: y1 }, end: { x: x2, y: y2 }, thickness: 1.15 });
     }
 
-    const hasLp = Boolean(row.lp);
-    const bounds = hasLp ? [71, 112, 153, 194] : [90, 165.6, 217.44, 269.28];
-    for (const y of bounds) rule(18, y, 558, y);
-    for (const x of [18.94, 148.09, 557.06]) rule(x, bounds[0] - 0.94, x, bounds.at(-1) + 0.94);
+    text('TO ADDRESS', left, 260, 14, 320);
+    addressLines.forEach(({ line, size }, index) => {
+      page.drawText(line, { x: left, y: 239 - index * addressSpacing, size, font: regular });
+    });
+    text('PO', right, 260, 13, 190, true);
+    text(po, right, 232, 27, 190, true);
+    rule(left, 188, right, 188);
 
-    text('WTW from ATC', 0, hasLp ? 33 : 41.65, hasLp ? 28 : 32, 540, true);
-    text('PO: ' + po, 0, hasLp ? 61 : 75.47, hasLp ? 23 : 28, 540, true);
-    text('ITEM', 30.375, hasLp ? 101 : 139.58, hasLp ? 25 : 34, 112);
-    text(row.item, 159.525, hasLp ? 102 : 141.66, hasLp ? 29 : 40, 387);
-    text('COO', 30.375, hasLp ? 142 : 203.30, hasLp ? 25 : 34, 112);
-    text(row.country, 159.525, hasLp ? 142 : 203.30, hasLp ? 25 : 34, 387);
-    text('QTY', 30.375, hasLp ? 183 : 255.14, hasLp ? 25 : 34, 112);
-    text(row.quantity, 159.525, hasLp ? 183 : 255.84, hasLp ? 26 : 36, 387);
-    if (hasLp) {
-      text('LP: ' + row.lp, 0, 217, 21, 518, true);
+    text('ITEM', left, 149, 14, 80);
+    text(row.item, 108, 132, 61, right - 108);
+    rule(left, 120, right, 120);
+
+    text('QTY', left, 94, 14, 78);
+    text(row.quantity, 108, 87, 33, 164);
+    rule(288, 89, 288, 108);
+    text('COO', 315, 94, 14, 74);
+    text(row.country, 395, 87, 33, right - 395);
+    rule(left, 77, right, 77);
+
+    if (row.lp) {
       drawLpBarcode(page, barcode, row.lp);
+      text('LP ' + row.lp, right, 15, 13, 220, true);
     }
   }
   return doc.save();
