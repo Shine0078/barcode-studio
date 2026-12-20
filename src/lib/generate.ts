@@ -78,6 +78,30 @@ export function renderLine(
   }
 }
 
+/** Reuse symbols during edits without retaining an unbounded history of inputs. */
+export function createBarcodeRenderer(formatId: string, style: StyleOptions) {
+  const cache = new Map<string, BarcodeLineResult>();
+
+  return (raw: string): BarcodeLineResult => {
+    const cached = cache.get(raw);
+    if (cached) {
+      cache.delete(raw);
+      cache.set(raw, cached);
+      return cached;
+    }
+
+    const result = renderLine(formatId, raw, style);
+    if (raw.length <= 1024 && (result.status === 'error' || result.svg.length <= 4096)) {
+      if (cache.size === 6000) {
+        const oldest = cache.keys().next();
+        if (!oldest.done) cache.delete(oldest.value);
+      }
+      cache.set(raw, result);
+    }
+    return result;
+  };
+}
+
 function friendlyRenderError(e: unknown): string {
   const raw = String(e instanceof Error ? e.message : e);
   const known: [RegExp, string][] = [

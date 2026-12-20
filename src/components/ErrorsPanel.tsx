@@ -18,7 +18,7 @@ export function ErrorsPanel({ errors, onFix }: ErrorsPanelProps) {
         <strong>not printed or downloaded</strong> until corrected.
       </div>
       {expanded && (
-        <ul className="error-list">
+        <ul className="error-list" aria-label="Invalid barcode details" tabIndex={0}>
           {errors.map((e) => (
             <li key={e.line} className="error-item">
               <span className="line-no">Line {e.line}</span>

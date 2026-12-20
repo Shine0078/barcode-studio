@@ -418,7 +418,12 @@ input[type='color'] {
 .preview-grid {
   display: flex;
   flex-wrap: wrap;
+  align-content: start;
   gap: 14px;
+  max-block-size: min(65vh, 40rem);
+  overflow: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
 }
 
 .barcode-item {
@@ -480,6 +485,10 @@ input[type='color'] {
   list-style: none;
   margin: 0;
   padding: 0;
+  max-block-size: min(45vh, 24rem);
+  overflow: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
 }
 
 .error-item {

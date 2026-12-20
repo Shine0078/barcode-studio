@@ -9,7 +9,7 @@ import { PrintPanel } from './components/PrintPanel';
 import { BarcodeCard } from './components/BarcodeCard';
 import { PrintSheet } from './components/PrintSheet';
 import { FORMATS, getFormat } from './lib/formats';
-import { renderLine } from './lib/generate';
+import { createBarcodeRenderer, renderLine } from './lib/generate';
 import { parseValueLines } from './lib/input';
 import { downloadBarcodeZip, type BulkFormat } from './lib/bulkDownload';
 import type { StyleOptions } from './lib/styleOptions';
@@ -62,93 +62,47 @@ export default function App() {
   };
   /* ---------- shared render pipeline ---------- */
 
-  const errors = useMemo(() => {
+  const renderPreview = useMemo(() => createBarcodeRenderer(formatId, style), [formatId, style]);
+  const { errors, validLines, validEntries } = useMemo(() => {
+    const errors: { line: number; value: string; reason: string }[] = [];
+    const validLines: { svg: string; value: string; caption?: string }[] = [];
+    const validEntries: { entry: TemplateEntry; svg: string; svg2?: string }[] = [];
+
     if (mode === 'simple') {
-      const out: { line: number; value: string; reason: string }[] = [];
       for (const input of parseValueLines(text)) {
-        const r = renderLine(formatId, input.value, style);
-        if (r.status === 'error') out.push({ line: input.line, value: r.value, reason: r.message });
-      }
-      return out;
-    }
-    return tplEntries
-      .map((e, i) => {
-        const r = renderLine(formatId, e.item, style);
-        if (r.status === 'error') {
-          return { line: i + 1, value: e.item, reason: r.message };
+        const result = renderPreview(input.value);
+        if (result.status === 'error') {
+          errors.push({ line: input.line, value: result.value, reason: result.message });
+        } else {
+          validLines.push({ svg: result.svg, value: result.value, caption: input.caption });
         }
-        if (e.item2.trim()) {
-          const r2 = renderLine(formatId, e.item2.trim(), style);
-          if (r2.status === 'error') {
-            return {
-              line: i + 1,
-              value: e.item2.trim(),
-              reason: `Second item — ${r2.message}`,
-            };
-          }
-        }
-        return null;
-      })
-      .filter((x): x is { line: number; value: string; reason: string } => x !== null);
-  }, [mode, text, tplEntries, formatId, style]);
-
-  /* Simple mode data */
-  const validLines = useMemo(() => {
-    if (mode !== 'simple') return [];
-    const out: { svg: string; value: string; caption?: string }[] = [];
-    for (const input of parseValueLines(text)) {
-      const r = renderLine(formatId, input.value, style);
-      if (r.status === 'valid') out.push({ svg: r.svg, value: r.value, caption: input.caption });
-    }
-    return out;
-  }, [mode, text, formatId, style]);
-
-  /* Template mode data */
-  const validEntries = useMemo(() => {
-    if (mode !== 'template') return [];
-    const out: { entry: TemplateEntry; svg: string; svg2?: string }[] = [];
-    for (const e of tplEntries) {
-      const r = renderLine(formatId, e.item, style);
-      if (r.status !== 'valid') continue;
-      let svg2: string | undefined;
-      if (e.item2.trim()) {
-        const r2 = renderLine(formatId, e.item2.trim(), style);
-        if (r2.status !== 'valid') continue;
-        svg2 = r2.svg;
       }
-      out.push({ entry: e, svg: r.svg, svg2 });
+    } else {
+      for (const [index, entry] of tplEntries.entries()) {
+        const result = renderPreview(entry.item);
+        if (result.status === 'error') {
+          errors.push({ line: index + 1, value: entry.item, reason: result.message });
+          continue;
+        }
+        const secondValue = entry.item2.trim();
+        const second = secondValue ? renderPreview(secondValue) : undefined;
+        if (second?.status === 'error') {
+          errors.push({ line: index + 1, value: secondValue, reason: `Second item — ${second.message}` });
+          continue;
+        }
+        validEntries.push({ entry, svg: result.svg, svg2: second?.svg });
+      }
     }
-    return out;
-  }, [mode, tplEntries, formatId, style]);
 
-  const svgs = useMemo(() => {
-    const m = new Map<string, string>();
-    const source =
-      mode === 'simple'
-        ? validLines.map((v) => ({ value: v.value, svg: v.svg }))
-        : validEntries.flatMap((v) => {
-            const items = [{ value: v.entry.item, svg: v.svg }];
-            if (v.svg2) items.push({ value: v.entry.item2.trim(), svg: v.svg2 });
-            return items;
-          });
-    for (const v of source) if (!m.has(v.value)) m.set(v.value, v.svg);
-    return m;
-  }, [mode, validLines, validEntries]);
-
-  const uniqueValid = useMemo(() => [...svgs.keys()], [svgs]);
+    return { errors, validLines, validEntries };
+  }, [mode, text, tplEntries, renderPreview]);
 
   // Print symbols are rendered without embedded human-readable text; the
   // readable value / template fields are drawn as text lines under each barcode.
-  const printSvgs = useMemo(() => {
-    const m = new Map<string, string>();
-    if (uniqueValid.length === 0) return m;
-    const printStyle = { ...style, showText: false };
-    for (const v of uniqueValid) {
-      const r = renderLine(formatId, v, printStyle);
-      if (r.status === 'valid') m.set(v, r.svg);
-    }
-    return m;
-  }, [uniqueValid, formatId, style]);
+  const renderPrint = useMemo(
+    () => style.showText ? createBarcodeRenderer(formatId, { ...style, showText: false }) : renderPreview,
+    [formatId, style, renderPreview],
+  );
 
   // Labels to lay out on the printed sheets.
   // Labels to print: template labels carry caption + mini-barcoded fields.
@@ -191,6 +145,18 @@ export default function App() {
     () => buildPages(printLabels, printConfig.copies, printConfig),
     [printLabels, printConfig],
   );
+
+  const printSvgs = useMemo(() => {
+    const symbols = new Map<string, string>();
+    for (const page of print.pages) {
+      for (const { value } of page.slots) {
+        if (symbols.has(value)) continue;
+        const result = renderPrint(value);
+        if (result.status === 'valid') symbols.set(value, result.svg);
+      }
+    }
+    return symbols;
+  }, [print.pages, renderPrint]);
 
   const previewCards =
     mode === 'simple'
@@ -362,7 +328,7 @@ export default function App() {
                 </div>
               )}
               {previewCards.length > 0 && (
-                <div className="preview-grid">
+                <div className="preview-grid" role="region" aria-label="Barcode preview results" tabIndex={0}>
                   {previewCards.slice(0, MAX_PREVIEW_ITEMS).map((c, i) => (
                     <BarcodeCard key={i} svg={c.svg} value={c.value} formatId={formatId} lines={c.lines} />
                   ))}
@@ -384,8 +350,7 @@ export default function App() {
               )}
               {previewCards.length > MAX_PREVIEW_ITEMS && (
                 <p className="preview-more">
-                  Showing first {MAX_PREVIEW_ITEMS} of {previewCards.length} barcodes. All of them are
-                  included when printing.
+                  Showing the first {MAX_PREVIEW_ITEMS} of {previewCards.length} barcodes.
                 </p>
               )}
             </section>
