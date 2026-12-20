@@ -37,8 +37,6 @@ describe('new barcode workflows', () => {
     const preview = screen.getByRole('region', { name: 'Barcode preview results' });
     expect(squarePreset.nextElementSibling).toBe(button);
 
-    fireEvent.click(button);
-
     expect(button).toHaveAttribute('aria-pressed', 'true');
     expect(preview).toHaveClass('preview-grid--two-columns');
     expect(screen.getByLabelText('Columns per page')).toHaveValue(2);
@@ -49,10 +47,10 @@ describe('new barcode workflows', () => {
       label.style.top,
     ])).toEqual([
       ['LABEL-1', '10mm', '10mm'],
-      ['LABEL-2', '100mm', '10mm'],
-      ['LABEL-3', '10mm', '90mm'],
-      ['LABEL-4', '100mm', '90mm'],
-      ['LABEL-5', '10mm', '170mm'],
+      ['LABEL-2', '106mm', '10mm'],
+      ['LABEL-3', '10mm', '80mm'],
+      ['LABEL-4', '106mm', '80mm'],
+      ['LABEL-5', '10mm', '150mm'],
     ]);
 
     fireEvent.click(squarePreset);

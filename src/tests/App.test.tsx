@@ -188,19 +188,20 @@ describe('template mode (Item / Qty / COO)', () => {
     expect(DEFAULT_PRINT_CONFIG.marginMm).toBe(10);
     expect(DEFAULT_PRINT_CONFIG.gapMm).toBe(10);
     expect(DEFAULT_PRINT_CONFIG.copies).toBe(1);
-    expect(grid.cols).toBe(1);
-    expect(grid.rows).toBe(3);
-    expect(grid.slots).toHaveLength(3);
-    expect(grid.labelW).toBe(80);
-    expect(grid.labelH).toBe(70);
+    expect(grid.cols).toBe(2);
+    expect(grid.rows).toBe(4);
+    expect(grid.slots).toHaveLength(8);
+    expect(grid.fits).toBe(true);
+    expect(grid.labelW).toBe(86);
+    expect(grid.labelH).toBe(60);
   });
 
-  it('starts with 80 × 70 mm label dimensions and can apply the 40 mm preset', () => {
+  it('starts with 86 x 60 mm label dimensions and can apply the 40 mm preset', () => {
     render(<App />);
     const width = screen.getByLabelText('Label width (mm)') as HTMLInputElement;
     const height = screen.getByLabelText('Label height (mm)') as HTMLInputElement;
-    expect(width.value).toBe('80');
-    expect(height.value).toBe('70');
+    expect(width.value).toBe('86');
+    expect(height.value).toBe('60');
     fireEvent.click(screen.getByRole('button', { name: /half page/i }));
     expect(width.value).toBe('190');
     fireEvent.click(screen.getByRole('button', { name: /40 × 40 mm/i }));
@@ -211,6 +212,7 @@ describe('template mode (Item / Qty / COO)', () => {
   it('keeps columns per page editable while vertical stacking is enabled', () => {
     render(<App />);
     const columns = screen.getByLabelText('Columns per page') as HTMLInputElement;
+    fireEvent.click(screen.getByLabelText(/Stack labels vertically/i));
     expect(screen.getByLabelText(/Stack labels vertically/i)).toBeChecked();
     expect(columns).toBeEnabled();
     fireEvent.change(columns, { target: { value: '2' } });

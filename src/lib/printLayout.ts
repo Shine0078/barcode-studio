@@ -27,13 +27,13 @@ export const DEFAULT_PRINT_CONFIG: PrintConfig = {
   orientation: 'portrait',
   marginMm: 10,
   gapMm: 10,
-  labelWidthMm: 80,
-  labelHeightMm: 70,
-  rows: 3,
-  cols: 1,
+  labelWidthMm: 86,
+  labelHeightMm: 60,
+  rows: 4,
+  cols: 2,
   copies: 1,
   showTextOnPrint: true,
-  stackVertical: true,
+  stackVertical: false,
   showLabelBorders: true,
 };
 
