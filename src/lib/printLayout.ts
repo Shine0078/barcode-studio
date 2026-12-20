@@ -105,10 +105,11 @@ export function computeGrid(cfg: PrintConfig): LabelGrid {
   const autoCols = Math.max(1, Math.floor((availW + cfg.gapMm) / stepW));
   const autoRows = Math.max(1, Math.floor((availH + cfg.gapMm) / stepH));
 
-  const fits = cfg.labelWidthMm <= availW && cfg.labelHeightMm <= availH;
-
   const cols = clamp(cfg.cols > 0 ? cfg.cols : autoCols, 1, MAX_COLS);
   const rows = clamp(cfg.rows > 0 ? cfg.rows : autoRows, 1, MAX_ROWS);
+  const gridWidth = cols * stepW - cfg.gapMm;
+  const gridHeight = rows * stepH - cfg.gapMm;
+  const fits = gridWidth <= availW + 1e-6 && gridHeight <= availH + 1e-6;
 
   const slots: LabelSlot[] = [];
   const addSlot = (r: number, c: number) => {

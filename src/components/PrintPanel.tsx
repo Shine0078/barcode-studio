@@ -226,7 +226,7 @@ export function PrintPanel(props: PrintPanelProps) {
 
       {!grid.fits && (
         <div className="error-summary" role="alert">
-          Labels do not fit on this page: reduce label size, margins, or increase the page size.
+          The label grid does not fit on this page. Adjust the label size, rows, columns, margins, gap, or paper size.
         </div>
       )}
 

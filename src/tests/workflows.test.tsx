@@ -27,6 +27,45 @@ describe('new barcode workflows', () => {
       .toBe('BOX-0042\nBOX-0043\nBOX-0044');
   });
 
+  it('switches the preview and print to two columns in entry order', () => {
+    render(<App />);
+    fireEvent.change(screen.getByLabelText(/one value per line/i), {
+      target: { value: 'LABEL-1\nLABEL-2\nLABEL-3\nLABEL-4\nLABEL-5' },
+    });
+    const button = screen.getByRole('button', { name: 'Two columns' });
+    const preview = screen.getByRole('region', { name: 'Barcode preview results' });
+
+    fireEvent.click(button);
+
+    expect(button).toHaveAttribute('aria-pressed', 'true');
+    expect(preview).toHaveClass('preview-grid--two-columns');
+    expect(screen.getByLabelText('Columns per page')).toHaveValue(2);
+    const labels = [...document.querySelectorAll<HTMLElement>('.print-root .print-label')];
+    expect(labels.map(label => [
+      label.querySelector('.print-text')?.textContent,
+      label.style.left,
+      label.style.top,
+    ])).toEqual([
+      ['LABEL-1', '10mm', '10mm'],
+      ['LABEL-2', '100mm', '10mm'],
+      ['LABEL-3', '10mm', '90mm'],
+      ['LABEL-4', '100mm', '90mm'],
+      ['LABEL-5', '10mm', '170mm'],
+    ]);
+
+    fireEvent.click(screen.getByRole('button', { name: '40 × 40 mm labels' }));
+    fireEvent.click(button);
+    fireEvent.change(screen.getByLabelText('Paper size'), { target: { value: '4x6' } });
+    expect(screen.getByRole('alert')).toHaveTextContent('The label grid does not fit on this page.');
+    expect(screen.getByRole('button', { name: /^Print/ })).toBeDisabled();
+
+    fireEvent.click(button);
+    expect(button).toHaveAttribute('aria-pressed', 'false');
+    expect(preview).not.toHaveClass('preview-grid--two-columns');
+    expect(screen.getByLabelText('Columns per page')).toHaveValue(1);
+    expect(screen.getByRole('button', { name: /^Print/ })).toBeEnabled();
+  });
+
   it('prevents invalid entries from becoming printable barcodes and preserves source line references', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('radio', { name: 'EAN-13' }));

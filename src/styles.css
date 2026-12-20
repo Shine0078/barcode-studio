@@ -415,6 +415,23 @@ input[type='color'] {
   min-height: 120px;
 }
 
+.preview-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.preview-heading h2 {
+  margin: 0;
+}
+
+.preview-heading button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
 .preview-grid {
   display: flex;
   flex-wrap: wrap;
@@ -424,6 +441,11 @@ input[type='color'] {
   overflow: auto;
   overscroll-behavior-y: contain;
   scrollbar-gutter: stable;
+}
+
+.preview-grid--two-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .barcode-item {

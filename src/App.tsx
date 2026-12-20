@@ -40,6 +40,7 @@ export default function App() {
   const [tplEntries, setTplEntries] = useState<TemplateEntry[]>([]);
   const [style, setStyle] = useState<StyleOptions>(() => styleOptionsFor('code128'));
   const [printConfig, setPrintConfig] = useState<PrintConfig>(DEFAULT_PRINT_CONFIG);
+  const twoColumns = printConfig.cols === 2 && !printConfig.stackVertical;
   const [reviewed, setReviewed] = useState(false);
   const [toast, setToast] = useState('');
   const [exportBusy, setExportBusy] = useState(false);
@@ -312,7 +313,17 @@ export default function App() {
 
           <div className="col-preview">
             <section className="card preview-card" aria-label="Barcode preview">
-              <h2>Preview</h2>
+              <div className="preview-heading">
+                <h2>Preview</h2>
+                <button
+                  type="button"
+                  className="btn btn-small"
+                  aria-pressed={twoColumns}
+                  onClick={() => patchPrint({ cols: twoColumns ? 1 : 2, stackVertical: twoColumns })}
+                >
+                  Two columns
+                </button>
+              </div>
               {previewCards.length === 0 && errors.length === 0 && (
                 <p className="preview-empty">
                   {mode === 'simple'
@@ -328,7 +339,12 @@ export default function App() {
                 </div>
               )}
               {previewCards.length > 0 && (
-                <div className="preview-grid" role="region" aria-label="Barcode preview results" tabIndex={0}>
+                <div
+                  className={twoColumns ? 'preview-grid preview-grid--two-columns' : 'preview-grid'}
+                  role="region"
+                  aria-label="Barcode preview results"
+                  tabIndex={0}
+                >
                   {previewCards.slice(0, MAX_PREVIEW_ITEMS).map((c, i) => (
                     <BarcodeCard key={i} svg={c.svg} value={c.value} formatId={formatId} lines={c.lines} />
                   ))}
